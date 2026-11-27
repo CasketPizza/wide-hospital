@@ -1,5 +1,5 @@
 #define AppName "Wide Hospital"
-#define AppVersion "0.1.1"
+#define AppVersion "0.1.2"
 #define Publisher "Wide Hospital Project"
 #define Root ".."
 
@@ -10,6 +10,7 @@ AppVersion={#AppVersion}
 AppPublisher={#Publisher}
 DefaultDirName={code:GetDefaultGameDir}
 DisableDirPage=no
+DirExistsWarning=no
 UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 OutputDir={#Root}\dist

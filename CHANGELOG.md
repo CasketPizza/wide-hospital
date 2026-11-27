@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2 - 2026-11-28
+
+- Remove the generic confirmation shown when the selected game folder already exists.
+- Continue only when the selected folder passes Wide Hospital's Theme Hospital file checks.
+
 ## 0.1.1 - 2026-11-28
 
 - Always re-detect the Steam installation instead of reusing a stale previous path.
