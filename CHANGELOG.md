@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3 - 2026-11-28
+
+- Resume slot 99 under the exact player that owns the transition save.
+- Prevent aspect changes from loading another player's same-numbered save.
+- Log the selected player, save file, level, and timestamp for transition resumes.
+
 ## 0.1.2 - 2026-11-28
 
 - Remove the generic confirmation shown when the selected game folder already exists.

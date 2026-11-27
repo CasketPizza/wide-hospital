@@ -23,7 +23,7 @@ The installer copies unmodified data from the user's Steam installation into the
 
 Before launch, the launcher copies the selected profile to `Runtime\Hospital.exe`, updates cnc-ddraw settings, and starts it with `Runtime` as the working directory. All profiles consequently use the same `Runtime\SAVE` directory.
 
-In-game changes create slot 99, exit the game and invoke one of the runtime command files. The launcher restarts with the selected setting and passes `-L<level> -G99 -Q` to resume immediately.
+In-game changes create slot 99, exit the game and invoke one of the runtime command files. The launcher identifies the player owning the newest valid transition save and restarts with the selected setting, passing `-N<player> -L<level> -G99 -Q` to resume that exact player and slot immediately.
 
 ## Build pipeline
 

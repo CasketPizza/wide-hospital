@@ -1,5 +1,5 @@
 #define AppName "Wide Hospital"
-#define AppVersion "0.1.2"
+#define AppVersion "0.1.3"
 #define Publisher "Wide Hospital Project"
 #define Root ".."
 

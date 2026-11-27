@@ -151,17 +151,18 @@ internal static class Program
         AcquireLock(settings);
         WaitForOldGame();
         PrepareRuntime(settings);
-        var arguments = resume ? ResumeArguments() : "";
+        var arguments = resume ? ResumeArguments() : [];
 
         Log($"prepared aspect={settings.Aspect} display={settings.Display} scaling={settings.Scaling}; settling display");
         Thread.Sleep(1500);
-        var process = Process.Start(new ProcessStartInfo
+        var startInfo = new ProcessStartInfo
         {
             FileName = Path.Combine(RuntimeRoot, "Hospital.exe"),
-            Arguments = arguments,
             WorkingDirectory = RuntimeRoot,
             UseShellExecute = false
-        }) ?? throw new InvalidOperationException("Theme Hospital did not start.");
+        };
+        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+        var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Theme Hospital did not start.");
 
         if (resume) try { File.Delete(ResumePath); } catch { }
         WriteLock(new { ownerPid = Environment.ProcessId, gamePid = process.Id, profile = settings.Aspect, state = "running" });
@@ -213,20 +214,26 @@ internal static class Program
         });
     }
 
-    private static string ResumeArguments()
+    private static string[] ResumeArguments() => ResumeArguments(Path.Combine(RuntimeRoot, "SAVE"));
+
+    internal static string[] ResumeArguments(string saveDirectory)
     {
-        var save = new DirectoryInfo(Path.Combine(RuntimeRoot, "SAVE"))
+        var save = new DirectoryInfo(saveDirectory)
             .EnumerateFiles("*.h99").OrderByDescending(f => f.LastWriteTimeUtc)
             .FirstOrDefault(f =>
             {
                 if (f.Length < 3) return false;
+                var player = Path.GetFileNameWithoutExtension(f.Name);
+                if (!File.Exists(Path.Combine(f.DirectoryName!, $"{player}.hdt"))) return false;
                 using var stream = f.OpenRead();
                 return stream.ReadByte() == 3 && stream.ReadByte() == 0;
             });
         if (save is null) throw new InvalidOperationException("Cannot resume: slot-99 transition save is missing or invalid.");
+        var player = Path.GetFileNameWithoutExtension(save.Name);
         using var input = save.OpenRead(); input.Position = 2;
         var level = input.ReadByte();
-        return $"-L{level} -G99 -Q";
+        Log($"resuming player={player} save={save.Name} level={level} modified={save.LastWriteTimeUtc:O}");
+        return [$"-N{player}", $"-L{level}", "-G99", "-Q"];
     }
 
     private static void SetIni(string path, Dictionary<string, string> values)
