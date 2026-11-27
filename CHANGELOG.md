@@ -1,6 +1,15 @@
 # Changelog
 
-## 0.1.0 - Unreleased
+## 0.1.1 - 2026-11-28
+
+- Always re-detect the Steam installation instead of reusing a stale previous path.
+- Always show the game-folder page so users can browse to a moved or custom installation.
+- Validate the selected folder again before backing up the Steam launcher.
+- Include the failing path in installer backup errors.
+- Carry saves, display settings, game settings, and window state from the previous
+  Wide Hospital folder when Steam has moved the game.
+
+## 0.1.0 - 2026-11-28
 
 - Added native 4:3, 16:10, 16:9, 21:9 and 32:9 profiles.
 - Added centred, unstretched interface rendering.

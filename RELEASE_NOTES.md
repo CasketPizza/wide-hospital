@@ -1,4 +1,4 @@
-# Wide Hospital 0.1.0
+# Wide Hospital 0.1.1
 
 Wide Hospital adds native widescreen gameplay and modern display management to
 the Steam release of Theme Hospital.
@@ -15,12 +15,16 @@ the Steam release of Theme Hospital.
 
 ## Final fixes
 
+- Fixed upgrades reusing a stale installation path after Theme Hospital was moved.
+- The installer now always shows a browsable, validated game-folder page.
+- Relocated upgrades carry existing saves, display settings, game settings, and
+  window state into the newly detected game folder.
 - Removed the redundant in-game external Display Settings command.
 - Fixed Load Game freezing and looping a sound when no valid save exists.
 
 ## Installation
 
-Install Theme Hospital through Steam, run `WideHospitalSetup-0.1.0.exe`, then
+Install Theme Hospital through Steam, run `WideHospitalSetup-0.1.1.exe`, then
 launch Theme Hospital normally from Steam.
 
 The installer is currently unsigned. Windows SmartScreen may show an unknown

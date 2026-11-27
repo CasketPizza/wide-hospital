@@ -8,8 +8,8 @@
     <AssemblyName>Theme Hospital</AssemblyName>
     <RootNamespace>WideHospital</RootNamespace>
     <ApplicationIcon>..\..\assets\branding\wide-hospital.ico</ApplicationIcon>
-    <Version>0.1.0</Version>
-    <FileVersion>0.1.0.0</FileVersion>
+    <Version>0.1.1</Version>
+    <FileVersion>0.1.1.0</FileVersion>
     <Product>Wide Hospital</Product>
     <Description>Steam launcher and display profile manager for Wide Hospital</Description>
     <PublishSingleFile>true</PublishSingleFile>

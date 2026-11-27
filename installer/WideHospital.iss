@@ -1,5 +1,5 @@
 #define AppName "Wide Hospital"
-#define AppVersion "0.1.0"
+#define AppVersion "0.1.1"
 #define Publisher "Wide Hospital Project"
 #define Root ".."
 
@@ -9,6 +9,8 @@ AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#Publisher}
 DefaultDirName={code:GetDefaultGameDir}
+DisableDirPage=no
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 OutputDir={#Root}\dist
 OutputBaseFilename=WideHospitalSetup-{#AppVersion}
@@ -54,9 +56,85 @@ Filename: "{app}\DOSBOX\Theme Hospital.exe"; Description: "Launch Wide Hospital"
 [Code]
 const
   SteamAppId = '2229820';
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{7D27EDBB-4576-4D49-932A-53CE354A734B}_is1';
 
 var
   DetectedGameDir: String;
+  PreviousGameDir: String;
+  MigrationDir: String;
+
+function PreviousInstallDir: String;
+begin
+  Result := '';
+  if RegQueryStringValue(HKCU, UninstallKey, 'Inno Setup: App Path', Result) then Exit;
+  if RegQueryStringValue(HKLM64, UninstallKey, 'Inno Setup: App Path', Result) then Exit;
+  RegQueryStringValue(HKLM32, UninstallKey, 'Inno Setup: App Path', Result);
+end;
+
+procedure CopyDirectory(const Source, Dest: String);
+var
+  FindRec: TFindRec;
+  SourceItem, DestItem: String;
+begin
+  if not DirExists(Source) then Exit;
+  ForceDirectories(Dest);
+  if FindFirst(AddBackslash(Source) + '*', FindRec) then begin
+    try
+      repeat
+        if (FindRec.Name <> '.') and (FindRec.Name <> '..') then begin
+          SourceItem := AddBackslash(Source) + FindRec.Name;
+          DestItem := AddBackslash(Dest) + FindRec.Name;
+          if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+            CopyDirectory(SourceItem, DestItem)
+          else
+            CopyFile(SourceItem, DestItem, False);
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
+end;
+
+procedure CopyMigrationFile(const SourceRoot, DestRoot, RelativePath: String);
+var
+  Source, Dest: String;
+begin
+  Source := AddBackslash(SourceRoot) + RelativePath;
+  if not FileExists(Source) then Exit;
+  Dest := AddBackslash(DestRoot) + RelativePath;
+  ForceDirectories(ExtractFileDir(Dest));
+  CopyFile(Source, Dest, False);
+end;
+
+procedure StageRelocatedData;
+var
+  SourceRoot: String;
+begin
+  MigrationDir := '';
+  if (PreviousGameDir = '') or
+     (CompareText(RemoveBackslashUnlessRoot(PreviousGameDir), RemoveBackslashUnlessRoot(WizardDirValue)) = 0) then Exit;
+  SourceRoot := AddBackslash(PreviousGameDir) + 'Wide Hospital';
+  if not DirExists(SourceRoot) then Exit;
+  MigrationDir := ExpandConstant('{tmp}\WideHospitalMigration');
+  DelTree(MigrationDir, True, True, True);
+  ForceDirectories(MigrationDir);
+  CopyDirectory(AddBackslash(SourceRoot) + 'Runtime\SAVE', AddBackslash(MigrationDir) + 'Runtime\SAVE');
+  CopyMigrationFile(SourceRoot, MigrationDir, 'display-settings.json');
+  CopyMigrationFile(SourceRoot, MigrationDir, 'Runtime\ddraw.ini');
+  CopyMigrationFile(SourceRoot, MigrationDir, 'Runtime\hospital.cfg');
+  Log('Wide Hospital staged user data from previous directory: ' + PreviousGameDir);
+end;
+
+procedure RestoreRelocatedData;
+var
+  DestRoot: String;
+begin
+  if (MigrationDir = '') or not DirExists(MigrationDir) then Exit;
+  DestRoot := AddBackslash(WizardDirValue) + 'Wide Hospital';
+  CopyDirectory(MigrationDir, DestRoot);
+  Log('Wide Hospital restored relocated user data to: ' + WizardDirValue);
+end;
 
 function ValidGameDir(const Dir: String): Boolean;
 begin
@@ -129,6 +207,8 @@ end;
 
 procedure InitializeWizard;
 begin
+  PreviousGameDir := PreviousInstallDir;
+  if PreviousGameDir <> '' then Log('Wide Hospital previous game directory: ' + PreviousGameDir);
   Log('Wide Hospital detected game directory: ' + GetDefaultGameDir(''));
 end;
 
@@ -146,14 +226,27 @@ var
   Target, BackupDir, Backup: String;
 begin
   Result := '';
+  if not ValidGameDir(WizardDirValue) then begin
+    Result := 'The selected folder is not a valid Steam installation of Theme Hospital:' + #13#10 +
+              WizardDirValue + #13#10#13#10 +
+              'Click Back and browse to the folder containing HOSPITAL.EXE and the DOSBOX folder.';
+    Exit;
+  end;
+  StageRelocatedData;
   Target := AddBackslash(WizardDirValue) + 'DOSBOX\Theme Hospital.exe';
   BackupDir := AddBackslash(WizardDirValue) + 'Wide Hospital\Backup';
   Backup := AddBackslash(BackupDir) + 'Theme Hospital.SteamOriginal.exe';
   if not FileExists(Backup) then begin
     ForceDirectories(BackupDir);
     if not CopyFile(Target, Backup, False) then
-      Result := 'Could not back up the original Steam launcher. Close Steam and try again.';
+      Result := 'Could not back up the original Steam launcher:' + #13#10 + Target + #13#10#13#10 +
+                'Check that the selected folder is correct, close Steam and Theme Hospital, then try again.';
   end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then RestoreRelocatedData;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
